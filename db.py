@@ -68,9 +68,13 @@ def _bootstrap_admin(e):
     if not email or not pw:
         return
     with e.begin() as c:
-        if c.execute(select(users.c.id).where(users.c.email == email)).first() is None:
+        row = c.execute(select(users.c.id, users.c.pw_hash).where(users.c.email == email)).first()
+        if row is None:
             c.execute(insert(users).values(email=email, name="Admin", pw_hash=hash_pw(pw), role="admin",
                                            approved=True, active=True, created_at=now()))
+        elif not check_pw(pw, row.pw_hash):  # password changed on the host: reset it
+            c.execute(users.update().where(users.c.id == row.id).values(
+                pw_hash=hash_pw(pw), role="admin", approved=True, active=True))
 
 
 # ---------- users ----------

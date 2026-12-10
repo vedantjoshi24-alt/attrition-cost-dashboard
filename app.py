@@ -65,8 +65,6 @@ def login_screen():
                 else:
                     db.create_user(email, name, org, pw)
                     st.success("Request sent. You can sign in once the project team approves it.")
-        st.markdown('<div class="trust"><span>Encrypted passwords</span><span>Admin-approved access</span><span>No employee names stored</span></div>',
-                    unsafe_allow_html=True)
 
 
 if "user" not in st.session_state:

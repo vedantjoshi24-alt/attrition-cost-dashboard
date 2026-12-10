@@ -10,9 +10,9 @@ if not me or me["role"] != "admin":
 
 ui.header("Admin console", "Approve people, manage access and export what the pilot collects.", "Administration", "office")
 if db.engine().dialect.name == "postgresql":
-    st.success("Storage: online Postgres database. Data is kept across restarts.")
+    pass
 else:
-    st.error("Storage: temporary local file. Accounts and saved data will be LOST on restart. Set DATABASE_URL on the host.")
+    st.error("Data is only being saved temporarily and will be lost when the site restarts.")
 c = db.counts()
 k = st.columns(5)
 for col, (label, key) in zip(k, [("Users", "users"), ("Waiting approval", "pending"), ("Sign-ins", "logins"),
