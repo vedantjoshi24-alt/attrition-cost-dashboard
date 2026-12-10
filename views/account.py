@@ -1,9 +1,12 @@
 import streamlit as st
 import db
+import ui
 
-st.title("My account")
+ui.header("My account", "Your profile and password.", "Account", "office")
 u = db.get_user(st.session_state["user"]["email"])
-st.write(f"**{u['name']}** · {u['email']} · {u['organisation'] or ''}")
+c = st.columns(3)
+c[0].metric("Name", u["name"]); c[1].metric("Email", u["email"]); c[2].metric("Organisation", u["organisation"] or "—")
+ui.section("Change password")
 with st.form("pw", clear_on_submit=True):
     old = st.text_input("Current password", type="password")
     new = st.text_input("New password (at least 8 characters)", type="password")
@@ -15,3 +18,5 @@ with st.form("pw", clear_on_submit=True):
             st.error("New passwords must match and be at least 8 characters.")
         else:
             db.set_user(u["id"], pw_hash=db.hash_pw(new)); st.success("Password changed.")
+
+ui.footer()

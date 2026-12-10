@@ -1,0 +1,176 @@
+"""Shared look and feel: theme CSS, page headers and the sign-in hero."""
+import datetime as dt
+from zoneinfo import ZoneInfo
+import streamlit as st
+
+NAVY, TEAL, AMBER, INK = "#0b2545", "#0e9f8e", "#f2a541", "#13315c"
+PALETTE = ["#0b2545", "#13315c", "#1f6f8b", "#0e9f8e", "#f2a541"]
+IMG = {
+    "login": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&q=80",
+    "dashboard": "https://images.unsplash.com/photo-1551434678-e076c223a692?w=1800&q=80",
+    "feedback": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=1800&q=80",
+    "office": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1800&q=80",
+}
+
+BASE_CSS = f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select {{ font-family: 'Inter', system-ui, sans-serif !important; }}
+[data-testid="stAppViewContainer"] {{ background: radial-gradient(1200px 600px at 100% -10%, #e6f4f1 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #fdf1dd 0%, transparent 55%), #f6f8fb; }}
+[data-testid="stHeader"] {{ background: transparent; }}
+[data-testid="stMainBlockContainer"] {{ padding-top: 2.2rem; max-width: 1280px; }}
+h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.02em; }}
+@keyframes rise {{ from {{ opacity: 0; transform: translateY(14px); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes shimmer {{ 0% {{ background-position: 0% 50%; }} 100% {{ background-position: 200% 50%; }} }}
+@keyframes float {{ 0%,100% {{ transform: translateY(0) }} 50% {{ transform: translateY(-14px) }} }}
+@keyframes pulse {{ 0%,100% {{ box-shadow: 0 0 0 0 rgba(14,159,142,.45) }} 70% {{ box-shadow: 0 0 0 10px rgba(14,159,142,0) }} }}
+[data-testid="stVerticalBlock"] > div {{ animation: rise .55s ease both; }}
+
+/* sidebar */
+[data-testid="stSidebar"] {{ background: linear-gradient(180deg, {NAVY} 0%, #0f3460 100%); }}
+[data-testid="stSidebar"] * {{ color: #e8eef6 !important; }}
+[data-testid="stSidebar"] input {{ color: {NAVY} !important; }}
+[data-testid="stSidebar"] [data-testid="stNumberInputContainer"], [data-testid="stSidebar"] [data-baseweb="input"] {{ background: rgba(255,255,255,.95) !important; border-radius: 10px; }}
+[data-testid="stSidebar"] [data-testid="stNumberInputContainer"] button * {{ color: {NAVY} !important; }}
+[data-testid="stSidebarNav"] a {{ border-radius: 10px; margin: 2px 0; transition: background .2s; }}
+[data-testid="stSidebarNav"] a:hover {{ background: rgba(255,255,255,.10); }}
+[data-testid="stSidebarNav"] a[aria-current="page"] {{ background: rgba(14,159,142,.28); }}
+[data-testid="stSidebar"] [data-testid="stExpander"] {{ border-color: rgba(255,255,255,.2); }}
+[data-testid="stSidebar"] .stButton button {{ background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); }}
+
+/* buttons */
+.stButton button, .stDownloadButton button, [data-testid="stFormSubmitButton"] button {{
+  border-radius: 12px; font-weight: 600; padding: .55rem 1.2rem; transition: transform .15s, box-shadow .2s, background .3s; }}
+.stButton button:hover, .stDownloadButton button:hover, [data-testid="stFormSubmitButton"] button:hover {{
+  transform: translateY(-1px); box-shadow: 0 8px 20px rgba(11,37,69,.18); }}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {{
+  background: linear-gradient(110deg, {NAVY}, #1f6f8b, {TEAL}, #1f6f8b, {NAVY}) !important; background-size: 200% 100% !important;
+  border: none !important; color: white !important; }}
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseButton-primaryFormSubmit"]:hover {{ animation: shimmer 1.6s linear infinite; }}
+
+/* inputs */
+[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {{ border-radius: 12px !important; transition: box-shadow .2s, border-color .2s; }}
+[data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within {{ box-shadow: 0 0 0 3px rgba(14,159,142,.22); border-color: {TEAL} !important; }}
+
+/* cards */
+[data-testid="stMetric"] {{ background: white; border-radius: 16px; padding: 18px 20px 14px; border: 1px solid #e6ebf2;
+  box-shadow: 0 6px 22px rgba(11,37,69,.06); position: relative; overflow: hidden; transition: transform .2s, box-shadow .2s; }}
+[data-testid="stMetric"]::before {{ content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, {NAVY}, {TEAL}, {AMBER}); }}
+[data-testid="stMetric"]:hover {{ transform: translateY(-3px); box-shadow: 0 14px 30px rgba(11,37,69,.12); }}
+[data-testid="stMetricLabel"] p {{ color: #5b6b82 !important; font-weight: 600; text-transform: uppercase; font-size: .74rem !important; letter-spacing: .06em; }}
+[data-testid="stMetricValue"] {{ color: {NAVY}; font-weight: 800; font-size: clamp(1.4rem, 2.2vw, 2.1rem); }}
+[data-testid="stMetricValue"] * {{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }}
+[data-testid="stForm"] {{ background: white; border-radius: 18px; border: 1px solid #e6ebf2; box-shadow: 0 10px 30px rgba(11,37,69,.07); padding: 1.4rem 1.4rem .6rem; }}
+[data-testid="stDataFrame"], [data-testid="stDataEditor"] {{ border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(11,37,69,.05); }}
+[data-testid="stVegaLiteChart"] {{ border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(11,37,69,.07); }}
+[data-testid="stExpander"] {{ border-radius: 14px; }}
+[data-testid="stAlert"] {{ border-radius: 14px; }}
+
+/* tabs as pills */
+[role="tablist"] {{ gap: 6px; background: white; padding: 6px; border-radius: 14px; border: 1px solid #e6ebf2; box-shadow: 0 4px 14px rgba(11,37,69,.05); flex-wrap: wrap; }}
+[role="tab"] {{ border-radius: 10px !important; padding: 8px 16px !important; height: auto !important; transition: background .2s; }}
+[role="tab"]:hover {{ background: #eef3f9; }}
+[role="tab"][aria-selected="true"] {{ background: {NAVY} !important; }}
+[role="tab"][aria-selected="true"] * {{ color: white !important; }}
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"], [role="tablist"] ~ div[data-baseweb], .react-aria-SelectionIndicator {{ display: none !important; }}
+
+/* page header */
+.hero {{ position: relative; border-radius: 22px; overflow: hidden; padding: 34px 36px; margin-bottom: 18px; color: white;
+  background: linear-gradient(115deg, rgba(11,37,69,.95) 0%, rgba(19,49,92,.86) 45%, rgba(14,159,142,.55) 100%), var(--img) center/cover; box-shadow: 0 18px 40px rgba(11,37,69,.22); }}
+.hero h1 {{ color: white; font-family: 'Fraunces', Georgia, serif; font-size: 2.3rem; margin: 6px 0 6px; padding: 0; }}
+.hero p {{ color: #d9e4f2; margin: 0; max-width: 720px; font-size: 1.02rem; }}
+.hero .eyebrow {{ display: inline-flex; gap: 8px; align-items: center; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #bfe9e3; font-weight: 700; }}
+.hero .dot {{ width: 8px; height: 8px; border-radius: 50%; background: {TEAL}; animation: pulse 2s infinite; }}
+.hero .chips {{ display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }}
+.chip {{ background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: .82rem; color: white; }}
+.section {{ display: flex; align-items: center; gap: 10px; margin: 26px 0 8px; }}
+.section .bar {{ width: 6px; height: 26px; border-radius: 4px; background: linear-gradient({TEAL}, {NAVY}); }}
+.section .stitle {{ color: {NAVY}; font-weight: 800; font-size: 1.28rem; letter-spacing: -.01em; }}
+.section span {{ color: #6b7a90; font-size: .9rem; }}
+.foot {{ text-align: center; color: #8a97aa; font-size: .8rem; margin-top: 40px; }}
+@media (max-width: 760px) {{ .hero {{ padding: 24px 20px; }} .hero h1 {{ font-size: 1.7rem; }} }}
+</style>
+"""
+
+LOGIN_CSS = f"""
+<style>
+[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], footer {{ display: none !important; }}
+[data-testid="stMainBlockContainer"] {{ padding: 1.4rem 2rem 1rem; max-width: 1360px; }}
+.login-hero {{ position: relative; min-height: 86vh; border-radius: 28px; overflow: hidden; padding: 46px 44px; color: white;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(150deg, rgba(8,27,52,.96) 0%, rgba(19,49,92,.88) 50%, rgba(14,159,142,.70) 100%), url('{IMG["login"]}') center/cover;
+  box-shadow: 0 30px 60px rgba(11,37,69,.30); }}
+.login-hero .blob {{ position: absolute; border-radius: 50%; filter: blur(40px); opacity: .55; animation: float 9s ease-in-out infinite; }}
+.login-hero .b1 {{ width: 260px; height: 260px; background: {TEAL}; right: -60px; top: -40px; }}
+.login-hero .b2 {{ width: 200px; height: 200px; background: {AMBER}; left: -50px; bottom: 60px; animation-delay: -4s; opacity: .35; }}
+.brand {{ display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.05rem; position: relative; }}
+.brand .mark {{ width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(135deg, {TEAL}, {AMBER}); box-shadow: 0 8px 20px rgba(0,0,0,.25); }}
+.brand small {{ display: block; font-weight: 500; color: #b9c8dc; font-size: .78rem; }}
+.login-hero h1 {{ font-family: 'Fraunces', Georgia, serif; color: white; font-size: 2.9rem; line-height: 1.1; margin: 28px 0 14px; padding: 0; position: relative; }}
+.login-hero h1 em {{ font-style: normal; background: linear-gradient(90deg, #7ee0d2, {AMBER}); -webkit-background-clip: text; background-clip: text; color: transparent; }}
+.login-hero .lead {{ color: #d3deec; font-size: 1.05rem; max-width: 520px; position: relative; }}
+.feat {{ display: grid; gap: 12px; margin-top: 26px; position: relative; }}
+.feat div {{ display: flex; gap: 12px; align-items: flex-start; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(6px); transition: transform .25s, background .25s; animation: rise .6s ease both; }}
+.feat div:nth-child(2) {{ animation-delay: .12s; }} .feat div:nth-child(3) {{ animation-delay: .24s; }}
+.feat div:hover {{ transform: translateX(6px); background: rgba(255,255,255,.14); }}
+.feat b {{ display: block; color: white; }} .feat span {{ color: #c6d3e4; font-size: .9rem; }}
+.feat i {{ font-style: normal; font-size: 1.3rem; }}
+.stats {{ display: flex; gap: 28px; flex-wrap: wrap; position: relative; margin-top: 26px; }}
+.stats div b {{ font-size: 1.7rem; font-weight: 800; display: block; color: white; }}
+.stats div span {{ color: #b9c8dc; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }}
+.welcome h2 {{ font-family: 'Fraunces', Georgia, serif; font-size: 2.1rem; margin: 8vh 0 4px; }}
+.welcome p {{ color: #607089; margin: 0 0 18px; }}
+.trust {{ display: flex; gap: 16px; flex-wrap: wrap; color: #6b7a90; font-size: .82rem; margin-top: 14px; }}
+.trust span::before {{ content: "✓ "; color: {TEAL}; font-weight: 800; }}
+@media (max-width: 900px) {{ .feat, .stats, .login-hero .lead {{ display: none !important; }} .login-hero {{ min-height: auto; padding: 24px 22px; }} .login-hero h1 {{ font-size: 2.1rem; }} .welcome h2 {{ margin-top: 10px; }} }}
+</style>
+"""
+
+
+def theme():
+    st.markdown(BASE_CSS, unsafe_allow_html=True)
+
+
+def login_theme():
+    st.markdown(BASE_CSS + LOGIN_CSS, unsafe_allow_html=True)
+
+
+def login_hero():
+    st.markdown("""
+<div class="login-hero"><div class="blob b1"></div><div class="blob b2"></div>
+ <div>
+  <div class="brand"><div class="mark">📉</div><div>Attrition Cost Dashboard<small>IIT Patna · BBA Capstone · Group 45</small></div></div>
+  <h1>Every resignation has a price.<br><em>Know yours.</em></h1>
+  <p class="lead">Turn your team's numbers into a clear, sourced estimate of what attrition costs, where the money goes, and whether retention spending pays back.</p>
+  <div class="feat">
+   <div><i>🧩</i><p><b>Five cost components</b><span>Exit, vacancy, hiring, onboarding and ramp-up, never one flat percentage.</span></p></div>
+   <div><i>🎯</i><p><b>Break-even in seconds</b><span>See how small a drop in attrition pays for a retention programme.</span></p></div>
+   <div><i>🛡️</i><p><b>Private by design</b><span>Totals only. No employee names, no individual risk scores.</span></p></div>
+  </div>
+ </div>
+ <div class="stats"><div><b>5</b><span>cost drivers</span></div><div><b>10,000</b><span>simulated scenarios</span></div><div><b>₹</b><span>built for Indian start-ups</span></div></div>
+</div>""", unsafe_allow_html=True)
+
+
+def header(title, subtitle, eyebrow, image="dashboard", chips=()):
+    chip_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
+    st.markdown(f"""<div class="hero" style="--img:url('{IMG[image]}')">
+<span class="eyebrow"><span class="dot"></span>{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p>
+<div class="chips">{chip_html}</div></div>""", unsafe_allow_html=True)
+
+
+def section(title, note=""):
+    st.markdown(f'<div class="section"><div class="bar"></div><div class="stitle">{title}</div><span>{note}</span></div>', unsafe_allow_html=True)
+
+
+def footer():
+    st.markdown(f'<div class="foot">Attrition Cost Dashboard · IIT Patna BBA Capstone, Group 45 · {dt.date.today().year}<br>'
+                'Estimates rest on stated assumptions. Photos: Unsplash.</div>', unsafe_allow_html=True)
+
+
+def greeting():
+    h = dt.datetime.now(ZoneInfo("Asia/Kolkata")).hour
+    return "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"

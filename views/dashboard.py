@@ -4,9 +4,12 @@ import numpy as np, pandas as pd
 import streamlit as st
 import cost_engine as ce
 import db
+import ui
 
 HERE = pathlib.Path(__file__).parents[1]
-BLUE = "#2f5d8a"
+BLUE = ui.NAVY
+COMP_COLORS = alt.Scale(range=ui.PALETTE)
+alt.theme.enable("default")
 
 
 def inr(v):
@@ -16,15 +19,28 @@ def inr(v):
     return f"{sign}₹{v:,.0f}"
 
 
-def bars(df, x, y, title):
-    return alt.Chart(df, title=title).mark_bar(color=BLUE).encode(
-        x=alt.X(x, sort=None, axis=alt.Axis(labelAngle=0), title=None), y=alt.Y(y), tooltip=list(df.columns))
+def style(ch):
+    return (ch.properties(padding={"left": 16, "right": 16, "top": 14, "bottom": 14}, background="white").configure_view(strokeWidth=0).configure_axis(labelFont="Inter", titleFont="Inter", labelColor="#5b6b82",
+            titleColor="#5b6b82", gridColor="#edf1f6", domain=False, tickColor="#edf1f6")
+            .configure_title(font="Inter", fontSize=15, color=ui.NAVY, anchor="start", fontWeight=700))
 
 
-st.title("What does attrition really cost you?")
-st.caption("Enter your own figures. Defaults are assumptions, not market benchmarks. Nothing is saved.")
+def bars(df, x, y, title, color=None):
+    hover = alt.selection_point(on="pointerover", clear="pointerout", fields=[x.split(":")[0]])
+    enc = dict(x=alt.X(x, sort=None, axis=alt.Axis(labelAngle=0), title=None), y=alt.Y(y),
+               tooltip=list(df.columns), opacity=alt.condition(hover, alt.value(1), alt.value(.78)))
+    if color:
+        enc["color"] = alt.Color(color, scale=COMP_COLORS, legend=None)
+    mark = alt.Chart(df, title=title).mark_bar(cornerRadiusTopLeft=8, cornerRadiusTopRight=8, color=BLUE)
+    return style(mark.encode(**enc).add_params(hover))
 
-st.subheader("Your team")
+
+first = st.session_state["user"]["name"].split()[0]
+ui.header(f"{ui.greeting()}, {first}. What does attrition really cost you?",
+          "Edit your team below and every figure updates instantly. Defaults are assumptions, not market benchmarks.",
+          "Live cost model", "dashboard", chips=("5 cost components", "10,000-scenario range", "Break-even calculator", "₹ · CTC · notice period"))
+kpis = st.container()
+ui.section("Your team", "Double-click a cell to edit · add rows at the bottom")
 start = pd.DataFrame([
     ["Engineering", "Professional", 18, 3, 1_200_000], ["Sales / BD", "Professional", 8, 2, 800_000],
     ["Operations / Support", "Operational", 10, 1, 400_000], ["Design / Product", "Professional", 3, 0, 1_100_000],
@@ -33,7 +49,7 @@ start = pd.DataFrame([
 team = st.data_editor(start, hide_index=True, num_rows="dynamic", column_config={
     "Level": st.column_config.SelectboxColumn(options=list(ce.LEVELS), required=True)}).dropna()
 with st.sidebar:
-    st.header("Hiring")
+    st.markdown("### ⚙️ Hiring assumptions")
     fill = st.number_input("Days to fill a role (working days)", 0, 250, 45)
     notice = st.number_input("Notice period served (working days)", 0, 120, 30)
     hr_rate = st.number_input("HR cost per hour (₹)", 0, 20000, 600, 50)
@@ -71,20 +87,21 @@ people, leavers, annual = res["People"].sum(), res["Leavers"].sum(), res["Annual
 payroll = (team["People"] * team["Average CTC (₹)"]).sum()
 per_leaver = annual / leavers if leavers else (res["Per leaver"] * res["People"]).sum() / people
 
-k = st.columns(4)
+with kpis:
+    k = st.columns(4)
 k[0].metric("Annual attrition cost", inr(annual))
 k[1].metric("Average cost per leaver", inr(per_leaver))
 k[2].metric("Share of payroll", f"{annual/payroll:.1%}")
 k[3].metric("Attrition rate", f"{leavers/people:.1%}", help=f"{int(leavers)} of {int(people)} people left")
 
-t1, t2, t3, t4, t5 = st.tabs(["Where the money goes", "How sure are we?", "Is retention worth it?",
-                              "Risk signals (demo)", "Assumptions"])
+t1, t2, t3, t4, t5 = st.tabs(["💸 Where the money goes", "🎲 How sure are we?", "🎯 Is retention worth it?",
+                              "🧠 Risk signals (demo)", "📚 Assumptions"])
 comp = [c for c in res.columns if c.startswith("C")]
 
 with t1:
     weight = res["Leavers"] if leavers else res["People"]
     avg = pd.DataFrame({"Component": comp, "₹ per leaver": [(res[c] * weight).sum() / weight.sum() for c in comp]})
-    st.altair_chart(bars(avg, "Component", "₹ per leaver", "Average leaver, by component"), width="stretch")
+    st.altair_chart(bars(avg, "Component", "₹ per leaver", "Average leaver, by component", color="Component:N"), width="stretch")
     st.dataframe(res.style.format({c: inr for c in comp + ["Per leaver", "Annual"]}), hide_index=True)
     st.caption("Lost knowledge, client relationships and morale are real but not counted.")
 
@@ -115,8 +132,10 @@ with t2:
         x, y = evaluate(**a)["Annual"].sum(), evaluate(**b)["Annual"].sum()
         swings.append({"Input": label, "Low": x, "High": y, "Swing (₹)": abs(y - x)})
     sw = pd.DataFrame(swings).sort_values("Swing (₹)", ascending=False)
-    st.altair_chart(alt.Chart(sw, title="Measure these first").mark_bar(color=BLUE).encode(
-        y=alt.Y("Input", sort=None, title=None), x="Swing (₹)", tooltip=list(sw.columns)), width="stretch")
+    st.altair_chart(style(alt.Chart(sw, title="Measure these first: inputs that move the answer most").mark_bar(
+        cornerRadiusTopRight=8, cornerRadiusBottomRight=8).encode(
+        y=alt.Y("Input", sort=None, title=None), x="Swing (₹)", tooltip=list(sw.columns),
+        color=alt.Color("Swing (₹):Q", scale=alt.Scale(range=["#9fd8cf", ui.NAVY]), legend=None))), width="stretch")
 
 with t3:
     a, b = st.columns(2)
@@ -131,7 +150,7 @@ with t3:
     c[2].metric("Cost avoided if achieved", inr(saved))
     c[3].metric("Payback", f"{cost/saved*12:.1f} months" if saved else "never")
     st.caption("These are thresholds and what-ifs, not predictions that a programme will work.")
-    st.subheader("What if")
+    ui.section("What if", "Quick scenarios on your own numbers")
     sc = pd.DataFrame({"Scenario": ["Today", "Hire 10 days faster", "Onboarding 25% faster"],
                        "Annual cost": [annual, evaluate(time_to_fill=max(0, fill - 10))["Annual"].sum(),
                                        evaluate(speed=speed * .75)["Annual"].sum()]})
@@ -143,17 +162,25 @@ with t4:
                "company. Results are for groups only.")
     m = json.loads((HERE / "data" / "metrics.json").read_text())
     st.dataframe(pd.DataFrame(m["models"]).T[["roc_auc", "pr_auc", "recall", "precision", "accuracy"]]
-                 .astype(float).round(3))
-    d = pd.DataFrame(m["drivers"].items(), columns=["Factor", "Effect on log-odds"])
-    st.altair_chart(alt.Chart(d, title="Factors most linked to leaving (not causes)").mark_bar(color=BLUE).encode(
-        y=alt.Y("Factor", sort=None, title=None), x="Effect on log-odds"), width="stretch")
+                 .astype(float).round(3).rename(columns={"roc_auc": "ROC-AUC", "pr_auc": "PR-AUC", "recall": "Recall",
+                 "precision": "Precision", "accuracy": "Accuracy"}))
+    nice = {"OverTime_No": "No overtime", "OverTime_Yes": "Works overtime", "JobRole_Research Director": "Role: Research Director",
+            "BusinessTravel_Non-Travel": "Does not travel", "BusinessTravel_Travel_Frequently": "Travels frequently",
+            "JobRole_Laboratory Technician": "Role: Lab Technician", "JobRole_Sales Representative": "Role: Sales Rep",
+            "TotalWorkingYears": "Total working years", "EducationField_Technical Degree": "Technical degree",
+            "YearsAtCompany": "Years at company"}
+    d = pd.DataFrame([(nice.get(k, k), v) for k, v in m["drivers"].items()], columns=["Factor", "Effect on log-odds"])
+    st.altair_chart(style(alt.Chart(d, title="Factors most linked to leaving (not causes)").mark_bar(
+        cornerRadiusTopRight=6, cornerRadiusBottomRight=6).encode(
+        y=alt.Y("Factor", sort=None, title=None), x="Effect on log-odds",
+        color=alt.condition("datum['Effect on log-odds'] > 0", alt.value(ui.AMBER), alt.value(ui.NAVY)))), width="stretch")
     g = pd.DataFrame(m["predicted_by_department"]).rename(columns={
         "d": "Department", "headcount": "People", "risk": "Predicted attrition",
         "cost_per_leaver": "Cost per leaver (USD)", "expected_loss": "Money at risk (USD)"})
-    st.subheader("Money at risk (fictional company)")
+    ui.section("Money at risk", "Fictional company")
     st.dataframe(g.style.format({"Predicted attrition": "{:.1%}", "Cost per leaver (USD)": "${:,.0f}",
                                  "Money at risk (USD)": "${:,.0f}"}), hide_index=True)
-    st.subheader("Your own data (group rates only)")
+    ui.section("Your own data", "Group rates only")
     up = st.file_uploader("CSV with columns: team, left (Yes/No). No names or IDs.", type="csv")
     if up:
         df = pd.read_csv(up)
@@ -194,18 +221,17 @@ def pdf():
     return buf.getvalue()
 
 
-st.download_button("Download one-page summary (PDF)", pdf(), "attrition_summary.pdf", "application/pdf")
+st.download_button("📄  Download one-page summary (PDF)", pdf(), "attrition_summary.pdf", "application/pdf")
 
 
-st.divider()
-st.subheader("Share these figures with the project team")
+ui.section("Share these figures with the project team", "Optional")
 st.caption("Optional. Saves only the totals and inputs shown on this page, linked to your account. "
            "Do not enter employee names or personal data.")
 with st.form("save"):
     company = st.text_input("Company or team name (optional)")
     note = st.text_area("Anything we should know about these numbers? (optional)")
     ok = st.checkbox("I agree that these figures can be used, without my company's name, for research on attrition cost.")
-    if st.form_submit_button("Save figures"):
+    if st.form_submit_button("Save figures", type="primary"):
         if not ok:
             st.error("Please tick the consent box to save.")
         else:
@@ -215,3 +241,5 @@ with st.form("save"):
                 annual_cost=float(annual), per_leaver=float(per_leaver), payroll=float(payroll),
                 people=int(people), leavers=int(leavers)))
             st.success("Saved. Thank you.")
+
+ui.footer()

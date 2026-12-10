@@ -2,12 +2,13 @@ import secrets
 import pandas as pd
 import streamlit as st
 import db
+import ui
 
 me = db.get_user(st.session_state["user"]["email"])
 if not me or me["role"] != "admin":
     st.error("Admins only."); st.stop()
 
-st.title("Admin")
+ui.header("Admin console", "Approve people, manage access and export what the pilot collects.", "Administration", "office")
 if db.engine().dialect.name == "postgresql":
     st.success("Storage: online Postgres database. Data is kept across restarts.")
 else:
@@ -22,7 +23,7 @@ t_users, t_sub, t_fb, t_add = st.tabs(["Users", "Saved figures", "Feedback", "Ad
 with t_users:
     us = pd.DataFrame(db.all_users())
     pending = us[~us["approved"].astype(bool)] if not us.empty else us
-    st.subheader(f"Access requests ({len(pending)})")
+    ui.section(f"Access requests ({len(pending)})", "Approve to let them sign in")
     if pending.empty:
         st.caption("No one is waiting.")
     for r in pending.itertuples():
@@ -32,7 +33,7 @@ with t_users:
             db.set_user(int(r.id), approved=True, active=True); st.rerun()
         if c3.button("Reject", key=f"rj{r.id}"):
             db.set_user(int(r.id), active=False, approved=True); st.rerun()
-    st.subheader("All users")
+    ui.section("All users")
     st.dataframe(us, hide_index=True)
     others = us[us["id"] != me["id"]] if not us.empty else us
     who = st.selectbox("Manage a user", others["email"] if not others.empty else [], index=None)
@@ -72,3 +73,5 @@ with t_add:
                 db.create_user(email, name, org, tmp)
                 u = db.get_user(email); db.set_user(u["id"], approved=True, role=role)
                 st.success("User created. Temporary password:"); st.code(tmp)
+
+ui.footer()
