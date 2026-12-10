@@ -1,0 +1,145 @@
+{
+ "rows": 1470,
+ "leavers": 237,
+ "baseline_accuracy": 0.8387755102040817,
+ "models": {
+  "Logistic regression": {
+   "roc_auc": 0.8191437302589479,
+   "pr_auc": 0.5712460508856922,
+   "recall": 0.729957805907173,
+   "precision": 0.3581780538302277,
+   "accuracy": 0.745578231292517,
+   "confusion": [
+    [
+     923,
+     310
+    ],
+    [
+     64,
+     173
+    ]
+   ]
+  },
+  "Random forest": {
+   "roc_auc": 0.8142501736699278,
+   "pr_auc": 0.5388697776997358,
+   "recall": 0.4472573839662447,
+   "precision": 0.5380710659898477,
+   "accuracy": 0.8489795918367347,
+   "confusion": [
+    [
+     1142,
+     91
+    ],
+    [
+     131,
+     106
+    ]
+   ]
+  },
+  "Gradient boosting (XGBoost)": {
+   "roc_auc": 0.8090383647992444,
+   "pr_auc": 0.5467318146174974,
+   "recall": 0.6160337552742616,
+   "precision": 0.46496815286624205,
+   "accuracy": 0.8238095238095238,
+   "confusion": [
+    [
+     1065,
+     168
+    ],
+    [
+     91,
+     146
+    ]
+   ]
+  }
+ },
+ "fairness": {
+  "Gender: Female": {
+   "n": 588,
+   "recall": 0.7701149425287356,
+   "false_alarm": 0.2754491017964072
+  },
+  "Gender: Male": {
+   "n": 882,
+   "recall": 0.7066666666666667,
+   "false_alarm": 0.23497267759562843
+  },
+  "Age: 40-49": {
+   "n": 349,
+   "recall": 0.5588235294117647,
+   "false_alarm": 0.24126984126984127
+  },
+  "Age: 30-39": {
+   "n": 622,
+   "recall": 0.7640449438202247,
+   "false_alarm": 0.23827392120075047
+  },
+  "Age: 18-29": {
+   "n": 326,
+   "recall": 0.8241758241758241,
+   "false_alarm": 0.31063829787234043
+  },
+  "Age: 50+": {
+   "n": 173,
+   "recall": 0.4782608695652174,
+   "false_alarm": 0.22666666666666666
+  }
+ },
+ "calibration": {
+  "mean_predicted": 0.16226865340623764,
+  "actual": 0.16122448979591836
+ },
+ "threshold": {
+  "action_cost": 1000,
+  "effectiveness": 0.3,
+  "cost_based": {
+   "flagged": 426,
+   "net": 378086.99999999994
+  },
+  "half": {
+   "flagged": 137,
+   "net": 329995.0
+  },
+  "everyone": {
+   "flagged": 1470,
+   "net": -187787.70000000013
+  }
+ },
+ "drivers": {
+  "OverTime_No": -0.9327572516882346,
+  "OverTime_Yes": 0.8999563056463661,
+  "JobRole_Research Director": -0.8861053445503719,
+  "BusinessTravel_Non-Travel": -0.8551497596419739,
+  "BusinessTravel_Travel_Frequently": 0.8241921933968895,
+  "JobRole_Laboratory Technician": 0.8103537984174707,
+  "JobRole_Sales Representative": 0.787254801247096,
+  "TotalWorkingYears": -0.6792742676090838,
+  "EducationField_Technical Degree": 0.5604162943263772,
+  "YearsAtCompany": 0.5304592265218825
+ },
+ "predicted_by_department": [
+  {
+   "d": "Human Resources",
+   "headcount": 63,
+   "risk": 0.19352588678676771,
+   "cost_per_leaver": 22798.333333333332,
+   "expected_loss": 215340.96869699407
+  },
+  {
+   "d": "Research & Development",
+   "headcount": 961,
+   "risk": 0.139726343053853,
+   "cost_per_leaver": 22730.71071800208,
+   "expected_loss": 2204142.0073964163
+  },
+  {
+   "d": "Sales",
+   "headcount": 446,
+   "risk": 0.20642550216334138,
+   "cost_per_leaver": 27276.973094170404,
+   "expected_loss": 2125355.3149134233
+  }
+ ]
+}

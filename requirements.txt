@@ -1,0 +1,7 @@
+streamlit==1.65.0
+numpy
+pandas
+altair
+reportlab
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
