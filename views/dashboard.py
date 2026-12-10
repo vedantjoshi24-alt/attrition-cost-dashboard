@@ -20,9 +20,9 @@ def inr(v):
 
 
 def style(ch):
-    return (ch.properties(padding={"left": 16, "right": 16, "top": 14, "bottom": 14}, background=ui.CARD).configure_view(strokeWidth=0).configure_axis(labelFont="Inter", titleFont="Inter", labelColor=ui.MUTED,
-            titleColor=ui.MUTED, gridColor=ui.LINE, domain=False, tickColor=ui.LINE)
-            .configure_title(font="Inter", fontSize=15, color=ui.TEXT, anchor="start", fontWeight=700))
+    return (ch.properties(padding={"left": 16, "right": 16, "top": 14, "bottom": 14}, background=ui.tok("CARD")).configure_view(strokeWidth=0).configure_axis(labelFont="Inter", titleFont="Inter", labelColor=ui.tok("MUTED"),
+            titleColor=ui.tok("MUTED"), gridColor=ui.tok("LINE"), domain=False, tickColor=ui.tok("LINE"))
+            .configure_title(font="Inter", fontSize=15, color=ui.tok("TEXT"), anchor="start", fontWeight=700))
 
 
 def bars(df, x, y, title, color=None):

@@ -13,6 +13,9 @@ def login_screen():
     with hero:
         ui.login_hero()
     with right:
+        _, tg = st.columns([2, 1])
+        with tg:
+            ui.toggle("login")
         st.markdown('<div class="welcome"><h2>Welcome back</h2><p>Sign in to your workspace, or request access for your start-up.</p></div>',
                     unsafe_allow_html=True)
         t_in, t_up = st.tabs(["🔐  Sign in", "✉️  Request access"])
@@ -81,6 +84,7 @@ with st.sidebar:
     st.markdown(f"<div style='padding:6px 4px 2px'><div style='font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.7'>Signed in</div>"
                 f"<div style='font-weight:700;font-size:1.05rem'>{html.escape(user['name'])}</div><div style='opacity:.7;font-size:.85rem'>{html.escape(user.get('organisation') or '')}</div></div>",
                 unsafe_allow_html=True)
+    ui.toggle("side")
     if st.button("Sign out"):
         db.log(user["id"], "logout"); st.session_state.clear(); st.rerun()
 
