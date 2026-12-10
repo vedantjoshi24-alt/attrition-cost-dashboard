@@ -8,6 +8,10 @@ if not me or me["role"] != "admin":
     st.error("Admins only."); st.stop()
 
 st.title("Admin")
+if db.engine().dialect.name == "postgresql":
+    st.success("Storage: online Postgres database. Data is kept across restarts.")
+else:
+    st.error("Storage: temporary local file. Accounts and saved data will be LOST on restart. Set DATABASE_URL on the host.")
 c = db.counts()
 k = st.columns(5)
 for col, (label, key) in zip(k, [("Users", "users"), ("Waiting approval", "pending"), ("Sign-ins", "logins"),
